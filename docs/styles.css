@@ -209,3 +209,32 @@ table:not(.show-x) .x { display: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* v2: 投稿コレクション・鮮度など */
+.hdr-r { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.fresh { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 4px 0 10px; font-size: 12.5px; }
+.fresh .fr { background: var(--card); border: 1px solid var(--bd); border-radius: 999px; padding: 3px 10px; color: var(--mut); }
+.fresh .fr b { color: var(--fg); }
+.fresh .fr.old { border-color: var(--dn); color: var(--dn); }
+pre.copy-src { white-space: pre-wrap; word-break: break-word; font: inherit; font-size: 14px; line-height: 1.6; background: var(--card2); border: 1px solid var(--bd); border-radius: 10px; padding: 10px 12px; margin: 6px 0; max-width: 680px; }
+button.copy { font-size: 12.5px; padding: 4px 10px; min-height: 32px; }
+.pd h4 { margin: 14px 0 6px; }
+ol.chain { padding-left: 1.2em; }
+ol.chain li { margin-bottom: 10px; }
+table.mini { border-collapse: collapse; font-size: 12.5px; margin: 6px 0; }
+table.mini th, table.mini td { border-bottom: 1px solid var(--bd); padding: 4px 10px; text-align: left; vertical-align: top; }
+table.mini th { color: var(--mut); background: var(--card2); }
+ul.log { padding-left: 1.1em; font-size: 13px; }
+ul.log li { margin-bottom: 8px; }
+details.fold, details.daysum { margin: 10px 0; background: var(--card); border: 1px solid var(--bd); border-radius: 12px; padding: 8px 14px; }
+details.fold summary, details.daysum summary { cursor: pointer; font-weight: 700; font-size: 13.5px; }
+.tw td.w { white-space: normal; min-width: 220px; max-width: 460px; line-height: 1.55; }
+@media (max-width: 720px) { pre.copy-src { font-size: 13.5px; } .hdr-r { justify-content: flex-start; } }
+@media (max-width: 640px) {
+  table.cz table.mini { display: table; width: 100%; }
+  table.cz table.mini tbody { display: table-row-group; }
+  table.cz table.mini tr { display: table-row; }
+  table.cz table.mini td, table.cz table.mini th { display: table-cell !important; padding: 3px 6px; font-size: 12px; }
+  table.cz table.mini td::before { display: none; }
+  .pd { overflow-x: auto; }
+}

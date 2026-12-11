@@ -2,8 +2,9 @@ import { decryptBundle } from "./crypto.js";
 import { esc, fmtJst } from "./format.js";
 import { REGION_NAV, renderRegion } from "./page-region.js";
 
-const BUNDLE_KEY = "regiondash.bundle.v1";
-const PASS_KEY = "regiondash.pass.v1";
+const GENRE_KEY = "kansokutool.genre.v2";
+const BUNDLE_KEY = "kansokutool.bundle.v2";
+const PASS_KEY = "kansokutool.pass.v2";
 const MESSAGES = {
   empty: "パスワードを入力してください。",
   password: "パスワードが違います。",
@@ -13,8 +14,9 @@ const MESSAGES = {
 };
 
 const root = document.getElementById("root");
-const state = { bundle: null, datasetId: "region", ui: null };
-const datasetOf = () => "region";
+const state = { bundle: null, datasetId: "region", ui: null, uis: {} };
+const datasetOf = () => state.datasetId;
+const GENRES = [["region", "地域系"], ["netkama", "一般ネカマ"]];
 let spyLock = 0;
 
 function freshUi() {
@@ -26,7 +28,26 @@ function freshUi() {
     rlinks: box({ limit: 40 }),
     rnet: box({ limit: 30 }),
     rgrowth: box({ cols: false, limit: 30 }),
+    cposts: box({ acct: "", fmt: "", med: "", dom: "", tag: "", tpl: "", hook: "", kind: "", del: "" }),
+    cbk: box({ sort: "vph_median", limit: 30, form: "templates" }),
+    rreg: box({ sort: "posts", limit: 47, pref: "" }),
+    rpairs: box({ sort: "s", limit: 50 }),
+    rcands: box({ sort: "rank", dir: "asc", limit: 40 }),
   };
+}
+
+function switcher() {
+  const ids = Object.keys(state.bundle.datasets);
+  if (ids.length < 2) return "";
+  return `<div class="ds" role="tablist" aria-label="ジャンル">${GENRES.filter(([id]) => ids.includes(id)).map(([id, label]) => `<a href="#r-overview" role="tab" class="${state.datasetId === id ? "on" : ""}" data-genre="${id}">${esc(label)}</a>`).join("")}</div>`;
+}
+
+function useGenre(id) {
+  if (!state.bundle.datasets[id]) return;
+  state.datasetId = id;
+  if (!state.uis[id]) state.uis[id] = freshUi();
+  state.ui = state.uis[id];
+  try { sessionStorage.setItem(GENRE_KEY, id); } catch { /* ignore */ }
 }
 
 function shell(ds) {
@@ -38,10 +59,10 @@ function shell(ds) {
   return `<div class="wrap">
     <header class="top">
       <div>
-        <div class="brand"><span class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 22 22"><polyline points="3,16 8,10 12,13 19,5" fill="none" stroke="#fff" stroke-width="2"/></svg></span><div><h1>地域系 観測ツール</h1><p class="sub">${esc(ds.title || "地域系アフィ垢")}</p></div></div>
+        <div class="brand"><span class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 22 22"><polyline points="3,16 8,10 12,13 19,5" fill="none" stroke="#fff" stroke-width="2"/></svg></span><div><h1>観測ツール</h1><p class="sub">${esc(ds.title || "")}</p></div></div>
         <p class="upd"><span>期間 ${esc(ds.window?.label || "—")}</span><span>バンドル ${esc(fmtJst(state.bundle.createdAt))}</span></p>
       </div>
-      <div><button type="button" id="lock">ログアウト</button></div>
+      <div class="hdr-r">${switcher()}<button type="button" id="lock">ログアウト</button></div>
     </header>
     <div class="notice"><span aria-hidden="true">!</span><div>【推測】は、いいねした人や運営者を直接見た結果ではありません。データ側が推測と記したもの、または比率・同時刻・コードの一致からの推定です。データ不足は、その項目を観測していない状態で、0とは違います。</div></div>
     <nav class="pills" aria-label="画面">${pills}</nav>
@@ -88,10 +109,11 @@ function markNav() {
 
 function showApp(bundle) {
   state.bundle = bundle;
-  state.ui = freshUi();
+  state.uis = {};
+  let saved = "";
+  try { saved = sessionStorage.getItem(GENRE_KEY) || ""; } catch { /* ignore */ }
+  useGenre(bundle.datasets[saved] ? saved : (bundle.datasets.region ? "region" : Object.keys(bundle.datasets)[0]));
   const hash = location.hash.replace("#", "").split("?")[0];
-  state.datasetId = datasetOf(hash);
-  if (!state.bundle.datasets[state.datasetId]) state.datasetId = Object.keys(bundle.datasets)[0];
   document.body.dataset.view = "app";
   root.innerHTML = shell(state.bundle.datasets[state.datasetId]);
   renderStage();
@@ -104,6 +126,9 @@ function sectionState(id) {
   const map = {
     "r-accounts": "racc", "r-posts": "rposts", "r-tags": "rtags",
     "r-links": "rlinks", "r-network": "rnet", "r-growth": "rgrowth",
+    "c-posts": "cposts", "r-region": "rreg", "r-pairs": "rpairs", "r-cands": "rcands",
+    "t-racc": "racc", "t-rposts": "rposts", "t-rlinks": "rlinks", "t-rsync": "rnet", "t-growth": "rgrowth", "t-tmpl": "rtags",
+    "t-cposts": "cposts", "t-cbk": "cbk", "t-rreg": "rreg", "t-rpairs": "rpairs", "t-rcands": "rcands",
   };
   return state.ui[map[id]];
 }
@@ -116,6 +141,7 @@ function onInput(event) {
   if (!box) return;
   const apply = () => {
     box[node.dataset.key] = node.value.trim();
+    if (node.dataset.key === "region" && node.dataset.sec === "rreg") box.pref = "";
     box.limit = 40;
     renderStage();
   };
@@ -127,6 +153,25 @@ function onInput(event) {
 }
 
 function onClick(event) {
+  const genre = event.target.closest("[data-genre]");
+  if (genre) {
+    event.preventDefault();
+    if (genre.dataset.genre !== state.datasetId) {
+      useGenre(genre.dataset.genre);
+      root.innerHTML = shell(state.bundle.datasets[state.datasetId]);
+      renderStage();
+      window.scrollTo(0, 0);
+    }
+    return;
+  }
+  const copy = event.target.closest("[data-copy]");
+  if (copy) {
+    const src = document.getElementById(copy.dataset.copy);
+    const text = src ? src.textContent : "";
+    const done = () => { copy.textContent = "コピーしました"; setTimeout(() => { copy.textContent = "コピー"; }, 1500); };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => {});
+    return;
+  }
   const jump = event.target.closest("[data-jump]");
   if (jump) {
     const id = jump.dataset.jump;
@@ -165,7 +210,7 @@ function onClick(event) {
     const id = event.target.closest("section")?.id;
     const box = sectionState(id);
     if (box) {
-      for (const key of ["q", "form", "service", "bomb", "min", "region", "template", "hash", "role"]) box[key] = "";
+      for (const key of ["q", "service", "bomb", "min", "region", "template", "hash", "role", "acct", "fmt", "med", "dom", "tag", "tpl", "hook", "kind", "del", "pref"]) box[key] = "";
       renderStage();
     }
     return;
@@ -196,7 +241,7 @@ function showGate({ error = "", busy = false, password = "" } = {}) {
   document.body.dataset.view = "gate";
   root.innerHTML = `<div class="gate"><form class="gate-card" id="gate-form" autocomplete="off">
     <span class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 22 22"><polyline points="3,16 8,10 12,13 19,5" fill="none" stroke="#fff" stroke-width="2"/></svg></span>
-    <h1>地域系 観測ツール</h1>
+    <h1>観測ツール</h1>
     <p class="sub">パスワードで暗号化ファイルを、このブラウザの中だけで復号します。結果はこのタブを閉じるまで残します。</p>
     <label for="gate-password">パスワード</label>
     <input id="gate-password" name="password" type="password" autocomplete="current-password" ${busy ? "disabled" : ""}>

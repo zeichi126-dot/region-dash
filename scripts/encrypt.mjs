@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * data/region/ の JSON を1つのバンドルにまとめ、PBKDF2-SHA256 + AES-256-GCM で暗号化する。
+ * data/region/ と data/netkama/ の JSON を1つのバンドルにまとめ、PBKDF2-SHA256 + AES-256-GCM で暗号化する。
  * 依存パッケージは使わない。
  *
  *   SITE_PASSWORD='...' node scripts/encrypt.mjs
@@ -29,16 +29,40 @@ const DEFAULT_MANIFEST = {
       description: "出会い系アプリやLINEの日程調整へ誘導する、地域名入りのXアカウントです。",
       window: {
         start: "2026-12-11T05:12:00+09:00",
-        end: "2026-12-11T05:30:00+09:00",
-        label: "2026-12-11 05:12 〜 05:30 JST",
+        end: "2026-12-12T05:30:00+09:00",
+        label: "初回 2026-12-11 05:12〜05:30 JST ／ 追加 2026-12-12 05:24〜05:30 JST",
       },
       files: {
-        accounts: "region/accounts.json",
+        accounts: "region/accounts_all.json",
         posts: "region/posts.json",
         tags: "region/tags.json",
         links: "region/links.json",
         network: "region/network.json",
         growth: "region/growth.json",
+        collection: "region/collection.json",
+        extras: "region/extras.json",
+      },
+    },
+    {
+      id: "netkama",
+      kind: "region",
+      title: "一般ネカマ（地域に寄らない女性ペルソナのアフィ垢）",
+      short: "一般ネカマ",
+      description: "男性が女性のふりをして運用し、欲しいものリスト・有料垢・出会い系などへ誘導するXアカウントです（地域名を使わないもの）。",
+      window: {
+        start: "2026-12-12T05:23:00+09:00",
+        end: "2026-12-12T05:30:00+09:00",
+        label: "2026-12-12 05:23〜05:30 JST",
+      },
+      files: {
+        accounts: "netkama/accounts.json",
+        posts: "netkama/posts.json",
+        tags: "netkama/tags.json",
+        links: "netkama/links.json",
+        network: "netkama/network.json",
+        growth: "netkama/growth.json",
+        collection: "netkama/collection.json",
+        extras: "netkama/extras.json",
       },
     },
   ],
