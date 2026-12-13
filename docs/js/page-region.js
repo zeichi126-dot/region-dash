@@ -3,7 +3,7 @@ import {
   AGE_BUCKETS, categoryHtml, depthLabel, hoursToArray, list, roleLabel, templateLabel,
 } from "./region/labels.js";
 import { bars, chips, heat, inferred, kpi, miss, scatter, spark, table, xLink } from "./widgets.js";
-import { EXTRA_GUIDE, candsSection, collectionSection, freshHtml, pairsSection, regionSection, scorelogHtml, tLabel } from "./page-extra.js";
+import { DEAD_ST, EXTRA_GUIDE, ST_ORDER, candsSection, statusHtml, stCell, stOf, collectionSection, freshHtml, pairsSection, regionSection, scorelogHtml, tLabel } from "./page-extra.js";
 
 export const REGION_NAV = [
   ["r-overview", "概要", null],
@@ -86,6 +86,7 @@ export function renderRegion(ds, ui) {
     ${freshHtml(ds)}
     <p class="sub">${esc(ds.description || "")} 取得は ${esc(ds.window?.label || "—")}。対象は ${esc(targets.slice(0, 12).map((a) => "@" + a.username).join("、") || "—")}${targets.length > 12 ? ` ほか${targets.length - 12}垢` : ""}。</p>
     ${scorelogHtml(ds)}
+    ${statusHtml(ds)}
     <div class="cards">
       ${kpi(fmt(accounts.length), "アカウント", `タイムライン ${fmt(timeline.length)}`)}
       ${kpi(fmt(posts.length), "投稿", `本文 ${fmt(posts.filter((p) => p.kind === "main").length)}`)}
@@ -110,9 +111,10 @@ export function renderRegion(ds, ui) {
     <p class="sub">フォロワー、表示中央値、直近48時間の表示/h、30日の投稿/日で並べます。空欄はデータ不足です。行を開くと時刻・型・上位投稿・リンクです。</p>
     <div class="ctl"><div class="ctl-b"><label class="f">検索<input id="f-racc-q" data-sec="racc" data-key="q" type="search" value="${esc(af.q)}" placeholder="@アカウント・地域"></label>
       <label class="f">おすすめ拡散（推定）<select data-sec="racc" data-key="bomb"><option value="">すべて</option><option value="2" ${af.bomb === "2" ? "selected" : ""}>あり（強）</option><option value="1" ${af.bomb === "1" ? "selected" : ""}>あり＋弱め</option></select></label>
+      <label class="f">状態<select data-sec="racc" data-key="st"><option value="">すべて</option><option value="alive" ${af.st === "alive" ? "selected" : ""}>生存のみ</option><option value="dead" ${af.st === "dead" ? "selected" : ""}>死亡のみ（すべて）</option>${ST_ORDER.slice(1).map((k) => `<option value="${esc(k)}" ${af.st === k ? "selected" : ""}>${esc(k === "シャドウバン疑い" ? "シャドウバン疑い（推定）" : k)}</option>`).join("")}</select></label>
       <label class="f">役割<select data-sec="racc" data-key="role"><option value="">すべて</option>${["target", "similar", "b_or_contact_account"].map((r) => `<option value="${r}" ${af.role === r ? "selected" : ""}>${esc(roleLabel(r))}</option>`).join("")}</select></label>
     </div></div>
-    ${chips([af.q && `検索 ${af.q}`, af.role && roleLabel(af.role)].filter(Boolean))}
+    ${chips([af.q && `検索 ${af.q}`, af.role && roleLabel(af.role), af.st && (af.st === "alive" ? "生存のみ" : af.st === "dead" ? "死亡のみ" : af.st)].filter(Boolean))}
     ${table({
       id: "t-racc",
       columns: [
@@ -122,6 +124,7 @@ export function renderRegion(ds, ui) {
         { key: "views_h", label: "表示/h", num: true, main: true, html: (a) => miss(a.stats?.recent48h_views_per_hour_median, 1) },
         { key: "posts_day", label: "投稿/日", num: true, main: true, html: (a) => miss(a.stats?.main_posts_per_day_last30d, 2) },
         { key: "score", label: "注目スコア", num: true, main: true, html: (a) => miss(xa(a).score) },
+        { key: "st", label: "状態", main: true, html: (a) => stCell(stOf(ds, a.username)) },
         { key: "osu", label: "おすすめ拡散（推定）", main: true, html: (a) => osuCell(xa(a).osu) },
         { key: "max7", label: "7日最大インプ", num: true, html: (a) => miss(xa(a).max7) },
         { key: "max_life", label: "生涯最大インプ（保存分）", num: true, html: (a) => miss(xa(a).max_life) },
@@ -130,7 +133,7 @@ export function renderRegion(ds, ui) {
         { key: "depth", label: "深さ", html: (a) => esc(depthLabel(a.depth)) },
         { key: "regions", label: "地域", html: (a) => esc(list(a.regions).join("、") || "—") },
       ],
-      rows: accRows.filter((a) => (!af.role || a.role === af.role) && (!af.bomb || (xa(a).osu != null && xa(a).osu >= Number(af.bomb)))).map((a) => ({
+      rows: accRows.filter((a) => (!af.st || ((s) => af.st === "alive" ? s?.st === "生存" : af.st === "dead" ? DEAD_ST.has(s?.st) : s?.st === af.st)(stOf(ds, a.username)))).filter((a) => (!af.role || a.role === af.role) && (!af.bomb || (xa(a).osu != null && xa(a).osu >= Number(af.bomb)))).map((a) => ({
         ...a,
         _id: a.username,
         _detail: accountDetail(a, xa(a)),

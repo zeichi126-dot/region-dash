@@ -22,7 +22,7 @@ let spyLock = 0;
 function freshUi() {
   const box = (extra = {}) => ({ q: "", sort: "created", dir: "desc", limit: 40, open: new Set(), cols: false, form: "", service: "", bomb: "", min: "", region: "", template: "", hash: "", role: "", ...extra });
   return {
-    racc: box({ sort: "followers" }),
+    racc: box({ sort: "followers", st: "" }),
     rposts: box(),
     rtags: box({ cols: false }),
     rlinks: box({ limit: 40 }),

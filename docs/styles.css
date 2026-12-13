@@ -238,3 +238,7 @@ details.fold summary, details.daysum summary { cursor: pointer; font-weight: 700
   table.cz table.mini td::before { display: none; }
   .pd { overflow-x: auto; }
 }
+
+/* v3: アカウントの状態 */
+.st-box { margin: 12px 0; }
+.st-box h3 { font-size: 14px; line-height: 1.7; }

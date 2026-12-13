@@ -60,6 +60,47 @@ export function scorelogHtml(ds) {
     <p class="sm mut">計算し直すたびに、前回の点と比べた結果を1件ずつ足します（消しません）。要因は同時に変わった入力から分かる範囲だけです。</p></details>`;
 }
 
+
+// ---------- アカウントの状態（生存・鍵垢・シャドウバン疑い・凍結・削除）と未成年かも比較（v3）
+export const ST_ORDER = ["生存", "鍵垢", "シャドウバン疑い", "凍結", "削除・存在しない"];
+export const DEAD_ST = new Set(["シャドウバン疑い", "凍結", "削除・存在しない"]);
+export function stOf(ds, username) { return ds.extras?.status?.accounts?.[username] || null; }
+export function stCell(s) {
+  if (!s) return '<span class="mut">データ不足</span>';
+  const cls = s.st === "生存" ? "" : s.st === "鍵垢" ? "in" : "bad";
+  const lbl = s.st === "シャドウバン疑い" ? "シャドウバン疑い（推定）" : s.st;
+  return `<span class="pill ${cls}" title="${esc(s.why || "")}">${esc(lbl)}</span>`;
+}
+export function statusHtml(ds) {
+  const S = ds.extras?.status;
+  if (!S) return `<div class="box"><h3>アカウントの状態</h3><p class="mut">データ不足（状態をまだ確認していません）</p></div>`;
+  const c = S.counts || {};
+  const total = ST_ORDER.reduce((n, k) => n + (c[k] || 0), 0);
+  const dead = [...DEAD_ST].reduce((n, k) => n + (c[k] || 0), 0);
+  const recent = list(S.recent);
+  const M = S.minorCmp || {};
+  const pc = (v) => v == null ? '<span class="mut">データ不足</span>' : `${fmt(v, 1)}%`;
+  const row = (label, f, g) => `<tr><td>${label}</td><td>${f}</td><td>${g}</td></tr>`;
+  const F = M.F || {}, N = M.N || {};
+  const cmp = M.insufficient ? `<p class="mut">データ不足（どちらかの群が5垢未満）</p>` : `<table class="mini"><thead><tr><th></th><th>未成年かも群</th><th>その他</th></tr></thead><tbody>
+    ${row("垢数", fmt(F.n), fmt(N.n))}
+    ${row("フォロワーが増えた割合（収集時→状態確認時）", `${pc(F.upPct)} <span class="sm mut">(${fmt(F.upN)}/${fmt(F.upD)})</span>`, `${pc(N.upPct)} <span class="sm mut">(${fmt(N.upN)}/${fmt(N.upD)})</span>`)}
+    ${row("7日最大インプ 中央値", miss(F.imp), miss(N.imp))}
+    ${row("生涯最大インプ（保存分）中央値", miss(F.lm), miss(N.lm))}
+    ${row("おすすめ拡散 あり（強）", pc(F.osu2), pc(N.osu2))}
+    ${row("おすすめ拡散 あり＋弱め", pc(F.osu1), pc(N.osu1))}
+    ${row("死亡率（シャドウバン疑い・凍結・削除）", `${pc(F.deadPct)} <span class="sm mut">(${fmt(F.dead)}垢)</span>`, `${pc(N.deadPct)} <span class="sm mut">(${fmt(N.dead)}垢)</span>`)}
+  </tbody></table>`;
+  const g = M.gone || {};
+  return `<div class="box st-box"><h3>アカウントの状態（${fmt(total)}垢）: ${ST_ORDER.map((k) => `${esc(k === "シャドウバン疑い" ? "シャドウバン疑い（推定）" : k)} <b>${fmt(c[k] || 0)}</b>`).join(" ・ ")}${c["未確認"] ? ` ・ 未確認 <b>${fmt(c["未確認"])}</b>` : ""}</h3>
+    <p class="sm mut">「死亡」= シャドウバン疑い・凍結・削除の合計で、いまは <b>${fmt(dead)}</b>垢（${pc(total ? dead / total * 100 : null)}）。確認 ${esc(fmtJst(S.checked_at))}〜${esc(fmtJst(S.checked_end))}（${esc(S.source || "")}・読み取り ${fmt(S.reads)}回）。</p>
+    ${recent.length ? `<details class="fold"><summary>生存以外の垢（${fmt(recent.length)}垢）</summary><ul class="log">${recent.map((r) => `<li>@${esc(r.h)} ${stCell({ st: r.st, why: r.why })} <span class="sm mut">${esc(r.why || "")}</span></li>`).join("")}</ul></details>` : ""}
+    <details class="fold"><summary>未成年かも ${inferred()} とその他の比較</summary>${cmp}
+      <p class="sm">消えた垢（凍結・削除）${fmt(g.n || 0)}垢のうち 未成年かも ${fmt(g.minor || 0)} ・ その他 ${fmt(g.other || 0)}</p>
+      <p class="sm mut">未成年かもは語が見つかっただけの目印で、除外には使っていません。差はこの集め方での記述で、因果ではありません。</p></details>
+  </div>`;
+}
+
 // ---------- 投稿コレクション（メイン）
 export function collectionSection(ds, ui) {
   const col = ds.collection || {};
@@ -325,6 +366,9 @@ export function candsSection(ds, ui) {
 }
 
 export const EXTRA_GUIDE = `
+  <dt>アカウントの状態</dt><dd>X のユーザー検索で1垢ずつ今の状態を見ます。鍵垢=非公開、凍結=凍結の表示、削除・存在しない=ユーザー名で見つからない（改名の可能性もあります）。シャドウバン疑い（推定）は、取得から12〜72時間の投稿の表示中央値が、3〜30日前の投稿の20%未満（両方3件以上）のときだけ付けます。死亡=シャドウバン疑い・凍結・削除の合計です。</dd>
+  <dt>未成年かもの比較</dt><dd>未成年かも群とその他で、フォロワーが増えた割合（収集時→状態確認時）・最大インプの中央値・おすすめ拡散の割合・死亡率を並べます。どちらかが5垢未満ならデータ不足です。</dd>
+  <dt>GIF</dt><dd>画像・動画の区別で、動くGIFは「動画」と分けて「GIF」にしています。</dd>
   <dt>表示/h</dt><dd>表示 ÷ 投稿してから取得までの時間。古い投稿ほど小さく出るので、新しい投稿どうしで比べるのが向いています。</dd>
   <dt>形式（メインのみ／リプ訴求）</dt><dd>本人が自分の投稿にリプで訴求（リンク・プロフ誘導・DM誘導など）していれば「リプ訴求(本人)」、別の垢が15分以内にリプした、または同じ組が120分以内に繰り返しリプしていれば B垢 とみなして「リプ訴求(B垢)」。それ以外の第三者のリプ（凸）は数えません。リプ欄を読めていない投稿は「メインのみ」に入ることがあります（行を開くと読んだかどうかが出ます）。</dd>
   <dt>フック</dt><dd>本文の狙いを規則で分けたものです（リスト型・いいね誘導・募集・誘い・自己紹介・スペック・質問・欲求のつぶやき・日常）。上から順に最初に当たったものを1つだけ付けます。</dd>
