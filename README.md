@@ -1,6 +1,6 @@
 # 観測ツール
 
-地域系アフィ垢と一般ネカマ垢を観測する、パスワード付きの静的サイトです。画面上部でジャンル（地域系／一般ネカマ）を切り替えます。
+地域系アフィ垢と一般ネカマ垢を観測する、パスワード付きの静的サイトです。画面上部でジャンル（地域系／一般ネカマ／ニューハーフ）を切り替えます。URL の末尾を `#newhalf` にするか `?genre=newhalf` を付けると、開いた直後からニューハーフが表示されます（`#region`・`#netkama` も同じ）。
 データはブラウザの中で復号します（PBKDF2-SHA256 310,000回 + AES-256-GCM / WebCrypto）。
 
 ## 画面
@@ -21,7 +21,7 @@
 
 ## データ
 
-平文は `data/region/` と `data/netkama/` に置きます（collection.json・extras.json を含む）。`data/` は gitignore 済みで、公開リポジトリには入れません。
+平文は `data/region/`・`data/netkama/`・`data/newhalf/` に置きます（collection.json・extras.json を含む）。`data/` は gitignore 済みで、公開リポジトリには入れません。
 
 ```text
 data/region/accounts.json

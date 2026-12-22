@@ -16,7 +16,20 @@ const MESSAGES = {
 const root = document.getElementById("root");
 const state = { bundle: null, datasetId: "region", ui: null, uis: {} };
 const datasetOf = () => state.datasetId;
-const GENRES = [["region", "地域系"], ["netkama", "一般ネカマ"]];
+const GENRES = [["region", "地域系"], ["netkama", "一般ネカマ"], ["newhalf", "ニューハーフ"]];
+const GENRE_IDS = new Set(GENRES.map(([id]) => id));
+
+// 直リンク: #newhalf / ?genre=newhalf （#region・#netkama も同じ）。URL で指定されたジャンルを優先する。
+function genreFromUrl() {
+  if (!state.bundle) return "";
+  const q = new URLSearchParams(location.search).get("genre") || "";
+  const h = location.hash.replace("#", "").split("?")[0];
+  for (const id of [q, h]) {
+    if (id && GENRE_IDS.has(id) && state.bundle.datasets[id]) return id;
+  }
+  return "";
+}
+function genreHash() { return "#" + state.datasetId; }
 let spyLock = 0;
 
 function freshUi() {
@@ -39,7 +52,7 @@ function freshUi() {
 function switcher() {
   const ids = Object.keys(state.bundle.datasets);
   if (ids.length < 2) return "";
-  return `<div class="ds" role="tablist" aria-label="ジャンル">${GENRES.filter(([id]) => ids.includes(id)).map(([id, label]) => `<a href="#r-overview" role="tab" class="${state.datasetId === id ? "on" : ""}" data-genre="${id}">${esc(label)}</a>`).join("")}</div>`;
+  return `<div class="ds" role="tablist" aria-label="ジャンル">${GENRES.filter(([id]) => ids.includes(id)).map(([id, label]) => `<a href="#${id}" role="tab" aria-selected="${state.datasetId === id ? "true" : "false"}" class="${state.datasetId === id ? "on" : ""}" data-genre="${id}">${esc(label)}</a>`).join("")}</div>`;
 }
 
 function useGenre(id) {
@@ -112,8 +125,11 @@ function showApp(bundle) {
   state.uis = {};
   let saved = "";
   try { saved = sessionStorage.getItem(GENRE_KEY) || ""; } catch { /* ignore */ }
-  useGenre(bundle.datasets[saved] ? saved : (bundle.datasets.region ? "region" : Object.keys(bundle.datasets)[0]));
-  const hash = location.hash.replace("#", "").split("?")[0];
+  state.bundle = bundle;
+  const fromUrl = genreFromUrl();
+  useGenre(fromUrl || (bundle.datasets[saved] ? saved : (bundle.datasets.region ? "region" : Object.keys(bundle.datasets)[0])));
+  let hash = location.hash.replace("#", "").split("?")[0];
+  if (GENRE_IDS.has(hash)) hash = "";
   document.body.dataset.view = "app";
   root.innerHTML = shell(state.bundle.datasets[state.datasetId]);
   renderStage();
@@ -161,6 +177,7 @@ function onClick(event) {
       root.innerHTML = shell(state.bundle.datasets[state.datasetId]);
       renderStage();
       window.scrollTo(0, 0);
+      history.replaceState(null, "", location.pathname + location.search + genreHash());
     }
     return;
   }
@@ -302,6 +319,15 @@ window.addEventListener("hashchange", () => {
   if (!state.bundle) return;
   const id = location.hash.replace("#", "").split("?")[0];
   if (!id) return;
+  if (GENRE_IDS.has(id)) {
+    if (state.bundle.datasets[id] && id !== state.datasetId) {
+      useGenre(id);
+      root.innerHTML = shell(state.bundle.datasets[id]);
+      renderStage();
+      window.scrollTo(0, 0);
+    }
+    return;
+  }
   const next = datasetOf(id);
   if (next !== state.datasetId && state.bundle.datasets[next]) {
     state.datasetId = next;

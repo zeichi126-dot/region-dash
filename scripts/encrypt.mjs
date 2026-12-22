@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * data/region/ と data/netkama/ の JSON を1つのバンドルにまとめ、PBKDF2-SHA256 + AES-256-GCM で暗号化する。
+ * data/region/・data/netkama/・data/newhalf/ の JSON を1つのバンドルにまとめ、PBKDF2-SHA256 + AES-256-GCM で暗号化する。
  * 依存パッケージは使わない。
  *
  *   SITE_PASSWORD='...' node scripts/encrypt.mjs
@@ -63,6 +63,28 @@ const DEFAULT_MANIFEST = {
         growth: "netkama/growth.json",
         collection: "netkama/collection.json",
         extras: "netkama/extras.json",
+      },
+    },
+    {
+      id: "newhalf",
+      kind: "region",
+      title: "ニューハーフ・男の娘（競合メイン＋クリエイター参考）",
+      short: "ニューハーフ",
+      description: "ニューハーフ・男の娘として見せているXアカウントです。競合（マチアプ誘導・テンプレ量産・地域×会える・鍵垢誘導・彼氏募集テンプレ）を中心に、参考になるクリエイター（ファンクラブ・欲しリス・個人）を加えています。nk-dash に載っている垢は入れていません。",
+      window: {
+        start: "2026-12-22T10:31:00+09:00",
+        end: "2026-12-22T11:00:00+09:00",
+        label: "ニューハーフ調査 2026-12-22 19:31〜20:00 JST（保存済みデータから作成・X 読み取りなし）",
+      },
+      files: {
+        accounts: "newhalf/accounts.json",
+        posts: "newhalf/posts.json",
+        tags: "newhalf/tags.json",
+        links: "newhalf/links.json",
+        network: "newhalf/network.json",
+        growth: "newhalf/growth.json",
+        collection: "newhalf/collection.json",
+        extras: "newhalf/extras.json",
       },
     },
   ],
